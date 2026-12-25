@@ -1,23 +1,23 @@
 package com.halil.ozel.weatherapp.model
 
-/** Response model for 5 day / 3 hour forecast API. */
+/** Response of the 5 day / 3 hour forecast API. */
 data class ForecastResponse(
     val list: List<ForecastItem>
 )
 
 data class ForecastItem(
     val dt: Long,
-    val main: ForecastMain,
-    val weather: List<WeatherDesc>
+    val main: Temperature,
+    val weather: List<WeatherDescription>
 )
 
-data class ForecastMain(
-    val temp: Double,
-    val temp_min: Double,
-    val temp_max: Double
+data class Temperature(
+    val temp: Double
 )
 
-data class WeatherDesc(
+data class WeatherDescription(
     val icon: String,
     val description: String
-)
+) {
+    val iconUrl: String get() = "https://openweathermap.org/img/wn/$icon@2x.png"
+}

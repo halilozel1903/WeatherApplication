@@ -1,7 +1,7 @@
 package com.halil.ozel.weatherapp.model
 
-/** Response model for current weather API */
+/** Response of the current weather API. */
 data class CurrentWeatherResponse(
-    val main: ForecastMain,
-    val weather: List<WeatherDesc>
+    val main: Temperature,
+    val weather: List<WeatherDescription>
 )

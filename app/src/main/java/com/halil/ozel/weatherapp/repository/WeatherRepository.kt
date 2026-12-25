@@ -1,17 +1,23 @@
 package com.halil.ozel.weatherapp.repository
 
 import com.halil.ozel.weatherapp.data.remote.ApiClient
-import com.halil.ozel.weatherapp.model.ForecastResponse
+import com.halil.ozel.weatherapp.data.remote.WeatherService
 import com.halil.ozel.weatherapp.model.CurrentWeatherResponse
+import com.halil.ozel.weatherapp.model.ForecastResponse
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
-class WeatherRepository {
-    private val service = ApiClient.weatherService
+data class CityWeather(
+    val current: CurrentWeatherResponse,
+    val forecast: ForecastResponse
+)
 
-    suspend fun getForecast(cityName: String): ForecastResponse {
-        return service.getWeatherForecast(cityName)
-    }
+class WeatherRepository(private val service: WeatherService = ApiClient.weatherService) {
 
-    suspend fun getCurrentWeather(cityName: String): CurrentWeatherResponse {
-        return service.getCurrentWeather(cityName)
+    /** Loads the current weather and the forecast at the same time. */
+    suspend fun getWeather(cityName: String): CityWeather = coroutineScope {
+        val current = async { service.getCurrentWeather(cityName) }
+        val forecast = async { service.getWeatherForecast(cityName) }
+        CityWeather(current.await(), forecast.await())
     }
 }

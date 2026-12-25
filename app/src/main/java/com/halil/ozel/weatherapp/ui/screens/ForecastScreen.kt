@@ -1,119 +1,155 @@
 package com.halil.ozel.weatherapp.ui.screens
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
-import com.halil.ozel.weatherapp.model.ForecastItem
-import com.halil.ozel.weatherapp.model.CurrentWeatherResponse
+import coil3.compose.AsyncImage
+import com.halil.ozel.weatherapp.R
+import com.halil.ozel.weatherapp.model.Temperature
+import com.halil.ozel.weatherapp.model.WeatherDescription
+import com.halil.ozel.weatherapp.repository.CityWeather
+import com.halil.ozel.weatherapp.viewmodel.ForecastUiState
 import com.halil.ozel.weatherapp.viewmodel.ForecastViewModel
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.halil.ozel.weatherapp.viewmodel.WeatherError
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 
+private val timeFormat = DateTimeFormatter.ofPattern("dd MMM HH:mm")
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ForecastScreen(
     cityName: String,
-    modifier: Modifier = Modifier,
-    viewModel: ForecastViewModel = viewModel(),
-    onBack: (() -> Unit)? = null
+    onBack: () -> Unit,
+    viewModel: ForecastViewModel = viewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(cityName) {
-        viewModel.loadForecast(cityName)
-    }
+    LaunchedEffect(cityName) { viewModel.loadForecast(cityName) }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(16.dp)
-        ) {
-            if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(cityName) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
+                    }
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-            }
-            Text(text = cityName, style = MaterialTheme.typography.titleLarge)
+            )
         }
-
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            when {
-                state.isLoading -> CircularProgressIndicator()
-                state.data != null -> ForecastContent(state.current, state.data!!.list)
-                state.error != null -> Text(text = state.error ?: "Error")
+    ) { innerPadding ->
+        when (val current = state) {
+            ForecastUiState.Loading -> Centered(innerPadding) { CircularProgressIndicator() }
+            is ForecastUiState.Loaded -> ForecastContent(current.weather, innerPadding)
+            is ForecastUiState.Failed -> Centered(innerPadding) {
+                ErrorMessage(current.error, onRetry = { viewModel.reload(cityName) })
             }
         }
     }
 }
 
 @Composable
-private fun ForecastContent(current: CurrentWeatherResponse?, items: List<ForecastItem>) {
-    LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        if (current != null) {
-            item {
-                CurrentWeatherRow(current)
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-        }
-        items(items) { item ->
-            ForecastRow(item)
+private fun Centered(padding: PaddingValues, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(padding)
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun ErrorMessage(error: WeatherError, onRetry: () -> Unit) {
+    val message = when (error) {
+        WeatherError.MissingKey -> R.string.error_missing_key
+        WeatherError.InvalidKey -> R.string.error_invalid_key
+        WeatherError.CityNotFound -> R.string.error_city_not_found
+        WeatherError.Offline -> R.string.error_offline
+        WeatherError.Unknown -> R.string.error_unknown
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(stringResource(message), textAlign = TextAlign.Center)
+        if (error == WeatherError.Offline || error == WeatherError.Unknown) {
+            Button(onClick = onRetry) { Text(stringResource(R.string.try_again)) }
         }
     }
 }
 
 @Composable
-private fun ForecastRow(item: ForecastItem) {
-    val icon = item.weather.firstOrNull()?.icon ?: "01d"
-    val iconUrl = "https://openweathermap.org/img/wn/${'$'}icon@2x.png"
+private fun ForecastContent(weather: CityWeather, padding: PaddingValues) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = padding) {
+        item {
+            WeatherRow(
+                label = stringResource(R.string.now),
+                temperature = weather.current.main,
+                description = weather.current.weather.firstOrNull()
+            )
+        }
+        items(weather.forecast.list, key = { it.dt }) { item ->
+            WeatherRow(
+                label = timeFormat.format(Instant.ofEpochSecond(item.dt).atZone(ZoneId.systemDefault())),
+                temperature = item.main,
+                description = item.weather.firstOrNull()
+            )
+        }
+    }
+}
+
+@Composable
+private fun WeatherRow(label: String, temperature: Temperature, description: WeatherDescription?) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
-        Text(
-            text = SimpleDateFormat("dd MMM HH:mm", Locale.getDefault())
-                .format(Date(item.dt * 1000)),
-            modifier = Modifier.weight(1f)
+        Text(text = label, modifier = Modifier.weight(1f))
+        AsyncImage(
+            model = description?.iconUrl,
+            contentDescription = description?.description,
+            modifier = Modifier.size(40.dp)
         )
-        AsyncImage(model = iconUrl, contentDescription = null, modifier = Modifier.size(40.dp))
-        Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = "${item.main.temp.toInt()}°C",
+            text = stringResource(R.string.degrees, temperature.temp.roundToInt()),
             style = MaterialTheme.typography.bodyLarge
         )
     }
-}
-
-@Composable
-private fun CurrentWeatherRow(current: CurrentWeatherResponse) {
-    val icon = current.weather.firstOrNull()?.icon ?: "01d"
-    val iconUrl = "https://openweathermap.org/img/wn/${'$'}icon@2x.png"
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-    ) {
-        Text(text = "Now", modifier = Modifier.weight(1f))
-        AsyncImage(model = iconUrl, contentDescription = null, modifier = Modifier.size(40.dp))
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = "${current.main.temp.toInt()}°C",
-            style = MaterialTheme.typography.bodyLarge
-        )    }
 }
