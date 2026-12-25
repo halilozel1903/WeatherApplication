@@ -1,29 +1,15 @@
 package com.halil.ozel.weatherapp.data.remote
 
-import com.halil.ozel.weatherapp.model.ForecastResponse
 import com.halil.ozel.weatherapp.model.CurrentWeatherResponse
+import com.halil.ozel.weatherapp.model.ForecastResponse
 import retrofit2.http.GET
 import retrofit2.http.Query
 
 interface WeatherService {
-    /**
-     * Fetch 5 day / 3 hour forecast data by city name.
-     * Using relative path here since BASE_URL already ends with `data/2.5/`.
-     */
+    /** The next five days in steps of three hours. */
     @GET("forecast")
-    suspend fun getWeatherForecast(
-        @Query("q") cityName: String,
-        @Query("units") units: String = "metric",
-        @Query("appid") apiKey: String = ApiClient.API_KEY
-    ): ForecastResponse
+    suspend fun getWeatherForecast(@Query("q") cityName: String): ForecastResponse
 
-    /**
-     * Fetch current weather data by city name.
-     */
     @GET("weather")
-    suspend fun getCurrentWeather(
-        @Query("q") cityName: String,
-        @Query("units") units: String = "metric",
-        @Query("appid") apiKey: String = ApiClient.API_KEY
-    ): CurrentWeatherResponse
+    suspend fun getCurrentWeather(@Query("q") cityName: String): CurrentWeatherResponse
 }

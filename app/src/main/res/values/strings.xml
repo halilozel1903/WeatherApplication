@@ -1,3 +1,14 @@
 <resources>
-    <string name="app_name">WeatherApp</string>
+    <string name="app_name">Weather</string>
+    <string name="search_city">Search city</string>
+    <string name="search">Search</string>
+    <string name="back">Back</string>
+    <string name="now">Now</string>
+    <string name="degrees">%1$d°C</string>
+    <string name="try_again">Try again</string>
+    <string name="error_missing_key">Add OPENWEATHER_API_KEY to local.properties and build the app again.</string>
+    <string name="error_invalid_key">OpenWeatherMap does not accept this API key. A new key can take a few hours to become active.</string>
+    <string name="error_city_not_found">This city was not found.</string>
+    <string name="error_offline">Could not reach the weather service. Check the connection.</string>
+    <string name="error_unknown">Something went wrong.</string>
 </resources>

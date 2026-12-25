@@ -1,32 +1,35 @@
 package com.halil.ozel.weatherapp.data.remote
 
+import com.halil.ozel.weatherapp.BuildConfig
 import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 object ApiClient {
-    const val BASE_URL = "https://api.openweathermap.org/data/2.5/"
-    const val API_KEY = "c0553ff6aecd1617c64d6d06ae65b79e"
+    private const val BASE_URL = "https://api.openweathermap.org/data/2.5/"
 
+    /** False when the app was built without OPENWEATHER_API_KEY. */
+    val hasApiKey: Boolean get() = BuildConfig.OPENWEATHER_API_KEY.isNotBlank()
+
+    /** Adds the key and the unit system to every request, so the service does not repeat them. */
     private val client: OkHttpClient by lazy {
-        val interceptor = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BASIC
-        }
         OkHttpClient.Builder()
-            .addInterceptor(interceptor)
+            .addInterceptor { chain ->
+                val url = chain.request().url.newBuilder()
+                    .addQueryParameter("units", "metric")
+                    .addQueryParameter("appid", BuildConfig.OPENWEATHER_API_KEY)
+                    .build()
+                chain.proceed(chain.request().newBuilder().url(url).build())
+            }
             .build()
     }
 
-    private val retrofit: Retrofit by lazy {
+    val weatherService: WeatherService by lazy {
         Retrofit.Builder()
             .baseUrl(BASE_URL)
             .addConverterFactory(GsonConverterFactory.create())
             .client(client)
             .build()
-    }
-
-    val weatherService: WeatherService by lazy {
-        retrofit.create(WeatherService::class.java)
+            .create(WeatherService::class.java)
     }
 }
