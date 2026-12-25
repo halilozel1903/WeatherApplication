@@ -4,7 +4,11 @@
 
 Current weather and a five day forecast for any city, from the [OpenWeatherMap](https://openweathermap.org/api) API, in Jetpack Compose.
 
-<!-- shots -->
+| Cities | Without an API key |
+| :---: | :---: |
+| <img src="docs/screenshots/cities.png" width="220" alt="Cities"> | <img src="docs/screenshots/missing-key.png" width="220" alt="Without an API key"> |
+
+The screenshots come from CI, which has no API key, so they do not show a forecast.
 
 ## Set up the API key
 
